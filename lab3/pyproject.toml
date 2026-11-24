@@ -1,0 +1,35 @@
+[project]
+name = "lab3"
+version = "0.1.0"
+description = "ЛР3. Обчислювальний експеримент і трансферне навчання"
+requires-python = "==3.12.*"
+dependencies = [
+    "matplotlib==3.11.2",
+    "numpy==1.26.4",
+    "pillow==13.0.0",
+    "scikit-learn==1.9.1",
+    "torch==2.2.2",
+    # torchvision 0.17.2 — парна версія до torch 2.2.2
+    "torchvision==0.17.2",
+]
+
+[tool.uv]
+package = false
+# Lock-файл перевіряється на наявність коліс для всіх цих платформ.
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
+
+# CPU-збірки torch/torchvision для Linux і Windows; на macOS PyPI-колеса і так лише CPU.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
