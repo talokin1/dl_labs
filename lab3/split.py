@@ -25,7 +25,8 @@ EXPECTED_TOTAL = {"train": (1200, 11993084), "validation": (1498, 33236385), "te
 
 def sorted_files(folder):
     # Сортування як рядків: 0.jpg, 10006.jpg, 1001.jpg, … (так само, як ImageFolder).
-    return sorted(p.name for p in folder.iterdir())
+    # Лише .jpg: службові файли ОС (.DS_Store на macOS, Thumbs.db на Windows) зсунули б поділ.
+    return sorted(p.name for p in folder.iterdir() if p.suffix.lower() == ".jpg")
 
 
 def make_split(data_dir):

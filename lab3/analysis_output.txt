@@ -1,0 +1,69 @@
+SHA-256 поточного split.csv: 148dad92de9a18670c177df9f8757aa6519fb0ea6d74a8ba723cfc4453f0a1bc
+Хеш split.csv однаковий у всіх 7 журналах і збігається з поточним: так
+
+| # | Режим | Зерно | Втрата train, епоха 8 | macro-F1 validation, епоха 8 | Час навчання, с |
+|---|---|---|---|---|---|
+| 1 | scratch | 1 | 0.9742 | 0.3641 | 345.1 |
+| 2 | frozen | 1 | 0.1655 | 0.8842 | 273.5 |
+| 3 | frozen | 2 | 0.1757 | 0.8785 | 280.7 |
+| 4 | frozen | 3 | 0.1896 | 0.8886 | 286.6 |
+| 5 | unfreeze | 1 | 0.0667 | 0.8804 | 402.7 |
+| 6 | unfreeze | 2 | 0.0970 | 0.8914 | 408.9 |
+| 7 | unfreeze | 3 | 0.0805 | 0.9025 | 417.0 |
+
+Коміт коду й незакомічені зміни в журналах:
+  scratch_seed1: 4d17d504f6d158ee03fa9a077db0b40bb6f670d7, незакомічені зміни: True; пристрій cpu (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)
+  frozen_seed1: 4d17d504f6d158ee03fa9a077db0b40bb6f670d7, незакомічені зміни: True; пристрій cpu (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)
+  frozen_seed2: 4d17d504f6d158ee03fa9a077db0b40bb6f670d7, незакомічені зміни: True; пристрій cpu (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)
+  frozen_seed3: 4d17d504f6d158ee03fa9a077db0b40bb6f670d7, незакомічені зміни: True; пристрій cpu (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)
+  unfreeze_seed1: 4d17d504f6d158ee03fa9a077db0b40bb6f670d7, незакомічені зміни: True; пристрій cpu (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)
+  unfreeze_seed2: 4d17d504f6d158ee03fa9a077db0b40bb6f670d7, незакомічені зміни: True; пристрій cpu (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)
+  unfreeze_seed3: 4d17d504f6d158ee03fa9a077db0b40bb6f670d7, незакомічені зміни: True; пристрій cpu (Intel64 Family 6 Model 151 Stepping 2, GenuineIntel)
+
+Криві семи запусків: figures\curves.png
+
+| Величина | Значення |
+|---|---|
+| F_scratch,1 | 0.3641 |
+| F̄_frozen, R_frozen | 0.8838, 0.0101 |
+| F̄_unfreeze, R_unfreeze | 0.8915, 0.0221 |
+| R | 0.0221 |
+| Δ_pre | +0.5196 (+51.96 п. macro-F1) |
+| Δ_unf | +0.0077 (+0.77 п. macro-F1) |
+
+Δ_pre + Δ_unf = F̄_unfreeze − F_scratch,1 = +0.5273
+Вердикт Δ_pre: |+0.5196| vs R = 0.0221 → |Δ| > R: ефект вартий перевірки, але не доведений
+Вердикт Δ_unf: |+0.0077| vs R = 0.0221 → |Δ| ≤ R: різниця не відрізняється від розкиду, результату немає
+
+Середнє macro-F1 validation за режимами (для scratch — єдине значення):
+  scratch: 0.3641
+  frozen: 0.8838
+  unfreeze: 0.8915
+За правилом вибору: unfreeze_seed3 (F = 0.9025)
+  |Δ_unf| ≤ R: вибір між frozen і unfreeze визначив шум.
+lab3_model.pt: regime=unfreeze, seed=3, classes=['buildings', 'forest', 'glacier', 'mountain', 'sea', 'street'], img_size=160
+max |логіти validation − збережені val_logits.npy| = 0.00e+00
+lab3_model.pt відповідає правилу вибору: так
+
+Test (CPU, n = 1502): macro-F1 = 0.8949, accuracy p = 0.8921, SE = √(p(1−p)/n) = 0.0080 (0.80 п.)
+macro-F1 test − F вибраного запуску на validation = -0.0077
+
+Матриця плутанини (рядки — справжній клас, стовпці — передбачений):
+| справжній \ передбачений | buildings | forest | glacier | mountain | sea | street |
+|---|---|---|---|---|---|---|
+| buildings | 195 | 1 | 1 | 0 | 3 | 19 |
+| forest | 0 | 232 | 1 | 0 | 1 | 3 |
+| glacier | 2 | 0 | 205 | 60 | 10 | 0 |
+| mountain | 0 | 0 | 26 | 233 | 4 | 0 |
+| sea | 3 | 0 | 3 | 9 | 240 | 0 |
+| street | 14 | 0 | 0 | 0 | 2 | 235 |
+Рисунок матриці плутанини: figures\confusion.png
+
+| Справжній клас | Передбачений клас | Імовірність передбаченого класу | Кількість таких помилок у test | Файл |
+|---|---|---|---|---|
+| glacier | mountain | 0.800 | 60 | 20179.jpg |
+| mountain | glacier | 0.662 | 26 | 20093.jpg |
+| buildings | street | 1.000 | 19 | 20246.jpg |
+| street | buildings | 0.692 | 14 | 20454.jpg |
+| glacier | sea | 0.926 | 10 | 20383.jpg |
+Рисунок п'яти помилок: figures\errors.png

@@ -1,0 +1,167 @@
+{
+  "regime": "unfreeze",
+  "seed": 2,
+  "transforms": {
+    "train": "Compose(\n    RandomResizedCrop(size=(160, 160), scale=(0.7, 1.0), ratio=(0.75, 1.3333), interpolation=bilinear, antialias=True)\n    RandomHorizontalFlip(p=0.5)\n    ToTensor()\n    Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225))\n)",
+    "validation_test": "Compose(\n    Resize(size=(160, 160), interpolation=bilinear, max_size=None, antialias=True)\n    ToTensor()\n    Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225))\n)",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "img_size": 160
+  },
+  "model": {
+    "arch": "torchvision.models.resnet18",
+    "weights": "ResNet18_Weights.IMAGENET1K_V1",
+    "fc": "Linear(in_features=512, out_features=6, bias=True)",
+    "trainable_modules": [
+      "layer4",
+      "fc"
+    ],
+    "eval_modules_during_training": [
+      "conv1",
+      "bn1",
+      "layer1",
+      "layer2",
+      "layer3"
+    ],
+    "params_total": 11179590,
+    "params_trainable": 8396806,
+    "batchnorm": {
+      "momentum": 0.1,
+      "eps": 1e-05
+    }
+  },
+  "optimizer": {
+    "type": "AdamW",
+    "groups": [
+      {
+        "name": "fc",
+        "lr": 0.003,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "weight_decay": 0.0001,
+        "amsgrad": false,
+        "foreach": null,
+        "maximize": false,
+        "capturable": false,
+        "differentiable": false,
+        "fused": null,
+        "numel": 3078
+      },
+      {
+        "name": "layer4",
+        "lr": 0.0003,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "weight_decay": 0.0001,
+        "amsgrad": false,
+        "foreach": null,
+        "maximize": false,
+        "capturable": false,
+        "differentiable": false,
+        "fused": null,
+        "numel": 8393728
+      }
+    ]
+  },
+  "loop": {
+    "epochs": 8,
+    "steps_per_epoch": 38,
+    "total_steps": 304,
+    "train_loader": {
+      "batch_size": 32,
+      "shuffle": true,
+      "drop_last": false,
+      "num_workers": 0,
+      "generator": null,
+      "sampler": null
+    },
+    "eval_loader": {
+      "batch_size": 64,
+      "shuffle": false,
+      "num_workers": 0
+    },
+    "loss": "CrossEntropyLoss(reduction='mean', label_smoothing=0.0, weight=None)",
+    "lr_scheduler": null,
+    "grad_clip": null,
+    "mixed_precision": false,
+    "early_stopping": null,
+    "checkpoint_selection": "ваги після останньої (8-ї) епохи",
+    "dtype": "float32"
+  },
+  "git": {
+    "commit": "4d17d504f6d158ee03fa9a077db0b40bb6f670d7",
+    "uncommitted_changes": true
+  },
+  "split_csv_sha256": "148dad92de9a18670c177df9f8757aa6519fb0ea6d74a8ba723cfc4453f0a1bc",
+  "environment": {
+    "python": "3.12.14",
+    "torch": "2.2.2+cpu",
+    "torchvision": "0.17.2+cpu",
+    "numpy": "1.26.4",
+    "device": "cpu",
+    "device_name": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+    "torch_num_threads": 8,
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.5556889834006628,
+      "val_macro_f1": 0.9020517853982738
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.16076173327863216,
+      "val_macro_f1": 0.8980259087512666
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.12293191349754731,
+      "val_macro_f1": 0.896345958207819
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.09032273461421331,
+      "val_macro_f1": 0.8957297294009509
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.12012685706218083,
+      "val_macro_f1": 0.8913090827152724
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.09423777259265383,
+      "val_macro_f1": 0.8818672137648983
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.09654345225542783,
+      "val_macro_f1": 0.8819049201041648
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.09700537002955874,
+      "val_macro_f1": 0.891434988494101
+    }
+  ],
+  "final_val_macro_f1": 0.891434988494101,
+  "final_train_loss": 0.09700537002955874,
+  "train_time_s": 408.9495989999268,
+  "val_time_s": 344.5660325002391,
+  "command": "train.py --data C:/02_KPI/datasets/intel_image_classification"
+}

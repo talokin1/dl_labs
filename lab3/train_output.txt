@@ -1,0 +1,197 @@
+=== Поділ ===
+Збережено split.csv: 4200 рядків
+
+| Клас | Частина | Наш поділ | Еталон умови | Збіг |
+|---|---|---|---|---|
+| buildings | train | 200 / 1 996 761 | 200 / 1 996 761 | так |
+| buildings | validation | 218 / 4 837 323 | 218 / 4 837 323 | так |
+| buildings | test | 219 / 4 837 559 | 219 / 4 837 559 | так |
+| forest | train | 200 / 2 032 625 | 200 / 2 032 625 | так |
+| forest | validation | 237 / 5 276 962 | 237 / 5 276 962 | так |
+| forest | test | 237 / 5 291 326 | 237 / 5 291 326 | так |
+| glacier | train | 200 / 2 183 923 | 200 / 2 183 923 | так |
+| glacier | validation | 276 / 6 135 652 | 276 / 6 135 652 | так |
+| glacier | test | 277 / 6 157 250 | 277 / 6 157 250 | так |
+| mountain | train | 200 / 1 950 345 | 200 / 1 950 345 | так |
+| mountain | validation | 262 / 5 789 535 | 262 / 5 789 535 | так |
+| mountain | test | 263 / 5 849 765 | 263 / 5 849 765 | так |
+| sea | train | 200 / 1 987 613 | 200 / 1 987 613 | так |
+| sea | validation | 255 / 5 655 068 | 255 / 5 655 068 | так |
+| sea | test | 255 / 5 668 011 | 255 / 5 668 011 | так |
+| street | train | 200 / 1 841 817 | 200 / 1 841 817 | так |
+| street | validation | 250 / 5 541 845 | 250 / 5 541 845 | так |
+| street | test | 251 / 5 547 533 | 251 / 5 547 533 | так |
+| Разом | train | 1200 / 11 993 084 | 1200 / 11 993 084 | так |
+| Разом | validation | 1498 / 33 236 385 | 1498 / 33 236 385 | так |
+| Разом | test | 1502 / 33 351 444 | 1502 / 33 351 444 | так |
+
+Усі 18 клітинок і рядок «Разом» збігаються з еталоном: так
+Жоден файл не входить у дві частини: так (4200 рядків, 4200 унікальних імен)
+
+=== Перевірки пп. 1–2 ===
+П. 1. Пакет після перетворень
+Кроків за епоху: 38; останній пакет: 16 зображень
+Рисунок пакета: figures\batch.png; форма пакета (32, 3, 160, 160)
+
+П. 1. Початкова втрата L0 (зерно 1, перший пакет, після set_train_mode, no_grad)
+
+| Режим | L0 | ln 6 | L0 − ln 6 | СКВ логітів |
+|---|---|---|---|---|
+| scratch | 2.0479 | 1.7918 | +0.2561 | 0.488 |
+| frozen | 1.9244 | 1.7918 | +0.1326 | 0.614 |
+
+П. 2. Параметри й групи оптимізатора
+
+| Режим | Усього | requires_grad=True | Групи AdamW: параметрів, lr | Збігається з таблицею режимів |
+|---|---|---|---|---|
+| scratch | 11 179 590 | 11 179 590 | all: 11 179 590, 0.003 | так |
+| frozen | 11 179 590 | 3 078 | fc: 3 078, 0.003 | так |
+| unfreeze | 11 179 590 | 8 396 806 | fc: 3 078, 0.003; layer4: 8 393 728, 0.0003 | так |
+Параметрів з requires_grad=False в оптимізаторі: 0 у всіх режимах — так
+
+П. 2. Що змінилося за 5 кроків (set_train_mode)
+
+| Режим | Модуль | Параметри змінилися | Ковзні статистики BN змінилися | Збігається з очікуваним |
+|---|---|---|---|---|
+| frozen | conv1 | ні | немає BN | так |
+| frozen | bn1 | ні | ні | так |
+| frozen | layer1 | ні | ні | так |
+| frozen | layer2 | ні | ні | так |
+| frozen | layer3 | ні | ні | так |
+| frozen | layer4 | ні | ні | так |
+| frozen | fc | так | немає BN | так |
+
+| Режим | Модуль | Параметри змінилися | Ковзні статистики BN змінилися | Збігається з очікуваним |
+|---|---|---|---|---|
+| unfreeze | conv1 | ні | немає BN | так |
+| unfreeze | bn1 | ні | ні | так |
+| unfreeze | layer1 | ні | ні | так |
+| unfreeze | layer2 | ні | ні | так |
+| unfreeze | layer3 | ні | ні | так |
+| unfreeze | layer4 | так | так | так |
+| unfreeze | fc | так | немає BN | так |
+
+Усі рядки збігаються з очікуваним: так
+
+
+Дослід із навмисною помилкою: frozen, model.train() замість set_train_mode
+
+Прогноз (записано до запуску): у режимі frozen з model.train() замість set_train_mode
+- параметри замороженого кістяка (conv1, bn1, layer1–layer4: ваги згорток, γ і β BN) НЕ зміняться:
+  у них requires_grad=False і їх немає в оптимізаторі; зміняться лише параметри fc;
+- ковзні статистики BN (running_mean, running_var) ЗМІНЯТЬСЯ в bn1 і в усіх layer1–layer4:
+  у режимі train кожен BN на прямому проході оновлює їх за поточним пакетом,
+  μ̂ ← 0,9·μ̂ + 0,1·μ_B, незалежно від requires_grad (лекція 5, Блок 7 і Б5);
+  за 5 кроків статистики ImageNet зсунуться на частку 1 − 0,9⁵ ≈ 0,41 у бік статистик цільових пакетів;
+- з кривої втрати на train цього помітно НЕ було б: у режимі train BN нормує за статистиками
+  самого пакета, втрата спадає «пристойно»; зсунуті ковзні статистики діють лише в eval(),
+  тобто на validation/test (лекція 8, Блок 7, «Пастка з пакетною нормалізацією»).
+
+| Режим | Модуль | Параметри змінилися | Ковзні статистики BN змінилися | Збігається з прогнозом |
+|---|---|---|---|---|
+| frozen + model.train() | conv1 | ні | немає BN | так |
+| frozen + model.train() | bn1 | ні | так | так |
+| frozen + model.train() | layer1 | ні | так | так |
+| frozen + model.train() | layer2 | ні | так | так |
+| frozen + model.train() | layer3 | ні | так | так |
+| frozen + model.train() | layer4 | ні | так | так |
+| frozen + model.train() | fc | так | немає BN | так |
+
+Усі рядки збігаються з прогнозом: так
+max |Δ layer1.0.bn1.running_mean| за 5 кроків = 0.092836
+max |Δ layer1.0.bn1.running_var| за 5 кроків = 0.120314
+
+Втрата на train за 5 кроків (ті самі пакети, зерно 1):
+| Крок | set_train_mode | model.train() |
+|---|---|---|
+| 1 | 1.9244 | 1.8870 |
+| 2 | 1.7651 | 1.9456 |
+| 3 | 1.6138 | 1.8442 |
+| 4 | 1.3873 | 1.6837 |
+| 5 | 1.2887 | 1.4074 |
+
+Усі перевірки пп. 1–2 збігаються з очікуваним: так
+
+=== Сім запусків (п. 3) і вибір (п. 5) ===
+Запуск 1/7: scratch_seed1
+  епоха 1: втрата train 1.6806, macro-F1 validation 0.2977
+  епоха 2: втрата train 1.2465, macro-F1 validation 0.2797
+  епоха 3: втрата train 1.2117, macro-F1 validation 0.4733
+  епоха 4: втрата train 1.1206, macro-F1 validation 0.5019
+  епоха 5: втрата train 1.0862, macro-F1 validation 0.5157
+  епоха 6: втрата train 1.0432, macro-F1 validation 0.4985
+  епоха 7: втрата train 1.0326, macro-F1 validation 0.5088
+  епоха 8: втрата train 0.9742, macro-F1 validation 0.3641
+  час навчання 345.1 с, validation 188.8 с
+
+Запуск 2/7: frozen_seed1
+  епоха 1: втрата train 0.6405, macro-F1 validation 0.8781
+  епоха 2: втрата train 0.2748, macro-F1 validation 0.8885
+  епоха 3: втрата train 0.2374, macro-F1 validation 0.8810
+  епоха 4: втрата train 0.2167, macro-F1 validation 0.8792
+  епоха 5: втрата train 0.1899, macro-F1 validation 0.8842
+  епоха 6: втрата train 0.1954, macro-F1 validation 0.8846
+  епоха 7: втрата train 0.1851, macro-F1 validation 0.8864
+  епоха 8: втрата train 0.1655, macro-F1 validation 0.8842
+  час навчання 273.5 с, validation 310.6 с
+
+Запуск 3/7: frozen_seed2
+  епоха 1: втрата train 0.6516, macro-F1 validation 0.8816
+  епоха 2: втрата train 0.2804, macro-F1 validation 0.8849
+  епоха 3: втрата train 0.2401, macro-F1 validation 0.8816
+  епоха 4: втрата train 0.2134, macro-F1 validation 0.8748
+  епоха 5: втрата train 0.2025, macro-F1 validation 0.8794
+  епоха 6: втрата train 0.1831, macro-F1 validation 0.8838
+  епоха 7: втрата train 0.1715, macro-F1 validation 0.8759
+  епоха 8: втрата train 0.1757, macro-F1 validation 0.8785
+  час навчання 280.7 с, validation 330.2 с
+
+Запуск 4/7: frozen_seed3
+  епоха 1: втрата train 0.6880, macro-F1 validation 0.8858
+  епоха 2: втрата train 0.2912, macro-F1 validation 0.8890
+  епоха 3: втрата train 0.2474, macro-F1 validation 0.8925
+  епоха 4: втрата train 0.2249, macro-F1 validation 0.8726
+  епоха 5: втрата train 0.2070, macro-F1 validation 0.8767
+  епоха 6: втрата train 0.2066, macro-F1 validation 0.8766
+  епоха 7: втрата train 0.1761, macro-F1 validation 0.8900
+  епоха 8: втрата train 0.1896, macro-F1 validation 0.8886
+  час навчання 286.6 с, validation 336.3 с
+
+Запуск 5/7: unfreeze_seed1
+  епоха 1: втрата train 0.5433, macro-F1 validation 0.8977
+  епоха 2: втрата train 0.1930, macro-F1 validation 0.8907
+  епоха 3: втрата train 0.1154, macro-F1 validation 0.8736
+  епоха 4: втрата train 0.0919, macro-F1 validation 0.8955
+  епоха 5: втрата train 0.0551, macro-F1 validation 0.8923
+  епоха 6: втрата train 0.0762, macro-F1 validation 0.8906
+  епоха 7: втрата train 0.0666, macro-F1 validation 0.8937
+  епоха 8: втрата train 0.0667, macro-F1 validation 0.8804
+  час навчання 402.7 с, validation 340.0 с
+
+Запуск 6/7: unfreeze_seed2
+  епоха 1: втрата train 0.5557, macro-F1 validation 0.9021
+  епоха 2: втрата train 0.1608, macro-F1 validation 0.8980
+  епоха 3: втрата train 0.1229, macro-F1 validation 0.8963
+  епоха 4: втрата train 0.0903, macro-F1 validation 0.8957
+  епоха 5: втрата train 0.1201, macro-F1 validation 0.8913
+  епоха 6: втрата train 0.0942, macro-F1 validation 0.8819
+  епоха 7: втрата train 0.0965, macro-F1 validation 0.8819
+  епоха 8: втрата train 0.0970, macro-F1 validation 0.8914
+  час навчання 408.9 с, validation 344.6 с
+
+Запуск 7/7: unfreeze_seed3
+  епоха 1: втрата train 0.5305, macro-F1 validation 0.8074
+  епоха 2: втрата train 0.2058, macro-F1 validation 0.9005
+  епоха 3: втрата train 0.1175, macro-F1 validation 0.8817
+  епоха 4: втрата train 0.0972, macro-F1 validation 0.9085
+  епоха 5: втрата train 0.0802, macro-F1 validation 0.9015
+  епоха 6: втрата train 0.0654, macro-F1 validation 0.8911
+  епоха 7: втрата train 0.0839, macro-F1 validation 0.8650
+  епоха 8: втрата train 0.0805, macro-F1 validation 0.9025
+  час навчання 417.0 с, validation 353.6 с
+
+середнє macro-F1 validation, scratch: 0.3641
+середнє macro-F1 validation, frozen: 0.8838
+середнє macro-F1 validation, unfreeze: 0.8915
+Вибрано: unfreeze_seed3 (F = 0.9025)
+Збережено lab3_model.pt
