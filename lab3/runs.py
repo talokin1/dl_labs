@@ -133,7 +133,7 @@ def train_run(data_dir, regime, seed, val_loader):
     (run_dir / "run.json").write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")
     # Логіти validation після 8-ї епохи: 1498 × 6 у порядку рядків validation у split.csv.
     np.save(run_dir / "val_logits.npy", val_logits)
-    # Ваги кожного запуску — лише локально (runs/*/model.pt у .gitignore), до вибору п. 5.
+    # Ваги кожного запуску (runs/*/model.pt); з них п. 5 бере вибраний запуск.
     torch.save(model.state_dict(), run_dir / "model.pt")
     return log
 
